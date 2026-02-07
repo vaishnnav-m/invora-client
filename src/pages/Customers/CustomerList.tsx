@@ -86,7 +86,7 @@ export default function CustomerList() {
       {
          header: "Address",
          cell: (item) => (
-            <div className="flex items-start text-sm text-muted-foreground max-w-[200px]">
+            <div className="flex items-start text-sm text-muted-foreground max-w-50">
                <MapPin className="mr-2 h-3 w-3 mt-0.5 shrink-0" /> <span className="truncate">{item.address}</span>
             </div>
          )
