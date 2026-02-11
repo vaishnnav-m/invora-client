@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Users, ShoppingCart, BarChart3, LogOut, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Package, Users, ShoppingCart, BarChart3, Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useState } from 'react';
@@ -72,13 +72,6 @@ export function Sidebar({ className }: SidebarProps) {
                      </NavLink>
                   ))}
                </nav>
-
-               <div className="p-4 border-t border-slate-800">
-                  <button className="flex items-center w-full px-3 py-2 text-sm font-medium text-slate-400 hover:text-red-400 transition-colors">
-                     <LogOut className="h-5 w-5 mr-3" />
-                     Sign Out
-                  </button>
-               </div>
             </div>
          </div>
       </>

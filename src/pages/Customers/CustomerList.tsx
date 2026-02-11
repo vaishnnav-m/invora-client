@@ -30,7 +30,7 @@ export default function CustomerList() {
             name: '',
             email: '',
             mobile: '',
-            address: ''
+            address:     ''
          });
          setIsEditing(false);
       }

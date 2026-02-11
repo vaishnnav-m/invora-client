@@ -1,0 +1,73 @@
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+   createInventoryItem,
+   getInventoryItems,
+   getInventoryItem,
+   updateInventoryItem,
+   deleteInventoryItem
+} from '../api/items';
+import type { CreateInventoryItemData } from '../api/items';
+import type { InventoryItem } from '../types';
+import { useAxiosAuth } from '../lib/axios';
+
+export const useInventoryItems = () => {
+   const api = useAxiosAuth();
+   return useQuery({
+      queryKey: ['inventory'],
+      queryFn: () => getInventoryItems(api),
+   });
+};
+
+export const useInventoryItem = (id: string) => {
+   const api = useAxiosAuth();
+   return useQuery({
+      queryKey: ['inventory', id],
+      queryFn: () => getInventoryItem(api, id),
+      enabled: !!id,
+   });
+};
+
+export const useCreateInventoryItem = () => {
+   const queryClient = useQueryClient();
+   const api = useAxiosAuth();
+
+   return useMutation({
+      mutationFn: async (newItem: CreateInventoryItemData) => {
+         return createInventoryItem(api, newItem);
+      },
+      onSuccess: () => {
+         // Invalidate and refetch inventory queries
+         queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      },
+   });
+};
+
+export const useUpdateInventoryItem = () => {
+   const queryClient = useQueryClient();
+   const api = useAxiosAuth();
+
+   return useMutation({
+      mutationFn: async ({ id, data }: { id: string; data: Partial<InventoryItem> }) => {
+         return updateInventoryItem(api, id, data);
+      },
+      onSuccess: (_, variables) => {
+         queryClient.invalidateQueries({ queryKey: ['inventory'] });
+         queryClient.invalidateQueries({ queryKey: ['inventory', variables.id] });
+      },
+   });
+};
+
+export const useDeleteInventoryItem = () => {
+   const queryClient = useQueryClient();
+   const api = useAxiosAuth();
+
+   return useMutation({
+      mutationFn: async (id: string) => {
+         return deleteInventoryItem(api, id);
+      },
+      onSuccess: () => {
+         queryClient.invalidateQueries({ queryKey: ['inventory'] });
+      },
+   });
+};

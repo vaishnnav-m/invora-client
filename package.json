@@ -13,6 +13,8 @@
     "@clerk/clerk-react": "^5.60.0",
     "@radix-ui/react-label": "^2.1.8",
     "@tailwindcss/vite": "^4.1.18",
+    "@tanstack/react-query": "^5.90.20",
+    "axios": "^1.13.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^0.563.0",

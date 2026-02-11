@@ -1,11 +1,3 @@
-export interface User {
-   id: string;
-   name: string;
-   email: string;
-   role: 'admin' | 'user';
-   avatar?: string;
-}
-
 export interface InventoryItem {
    id: string;
    name: string;

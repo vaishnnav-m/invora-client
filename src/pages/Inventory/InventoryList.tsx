@@ -6,17 +6,31 @@ import { DataTable, type Column } from '../../components/ui/DataTable';
 import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { Label } from '../../components/ui/Label';
-import { inventoryData } from '../../data/dummyData';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import {
+   useCreateInventoryItem,
+   useInventoryItems,
+   useUpdateInventoryItem,
+   useDeleteInventoryItem
+} from '../../hooks/useInventory';
+import type { CreateInventoryItemData } from '../../api/items';
 import type { InventoryItem } from '../../types';
 
 export default function InventoryList() {
-   const [items, setItems] = useState<InventoryItem[]>(inventoryData);
    const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [currentItem, setCurrentItem] = useState<Partial<InventoryItem>>({});
    const [isEditing, setIsEditing] = useState(false);
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
-   const filteredItems = items.filter(item =>
+   const { data: items = [], isLoading } = useInventoryItems();
+   const { mutate: createItem, isPending: isCreating } = useCreateInventoryItem();
+   const { mutate: updateItem, isPending: isUpdating } = useUpdateInventoryItem();
+   const { mutate: deleteItem } = useDeleteInventoryItem();
+
+   const safeItems = Array.isArray(items) ? items : [];
+
+   const filteredItems = safeItems.filter(item =>
       item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.category.toLowerCase().includes(searchTerm.toLowerCase())
    );
@@ -38,25 +52,45 @@ export default function InventoryList() {
       setIsModalOpen(true);
    };
 
-   const handleDelete = (e: React.MouseEvent, id: string) => {
+   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
       e.stopPropagation();
-      if (window.confirm('Are you sure you want to delete this item?')) {
-         setItems(items.filter(item => item.id !== id));
+      setDeleteId(id);
+   };
+
+   const handleConfirmDelete = () => {
+      if (deleteId) {
+         deleteItem(deleteId, {
+            onSuccess: () => {
+               setDeleteId(null);
+            },
+            onError: (error) => {
+               console.error("Failed to delete item:", error);
+            }
+         });
       }
    };
 
    const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
       if (isEditing && currentItem.id) {
-         setItems(items.map(item => item.id === currentItem.id ? currentItem as InventoryItem : item));
+         updateItem({ id: currentItem.id, data: currentItem }, {
+            onSuccess: () => {
+               setIsModalOpen(false);
+            },
+            onError: (error) => {
+               console.error("Failed to update item:", error);
+            }
+         });
       } else {
-         const newItem = {
-            ...currentItem,
-            id: Math.random().toString(36).substr(2, 9),
-         } as InventoryItem;
-         setItems([...items, newItem]);
+         createItem(currentItem as CreateInventoryItemData, {
+            onSuccess: () => {
+               setIsModalOpen(false);
+            },
+            onError: (error) => {
+               console.error("Failed to create item:", error);
+            }
+         });
       }
-      setIsModalOpen(false);
    };
 
    const columns: Column<InventoryItem>[] = [
@@ -80,7 +114,7 @@ export default function InventoryList() {
       {
          header: "Price",
          className: "text-right",
-         cell: (item) => <div className="text-foreground">${item.price.toFixed(2)}</div>
+         cell: (item) => <div className="text-foreground">₹{item.price.toFixed(2)}</div>
       },
       {
          header: "Quantity",
@@ -99,7 +133,7 @@ export default function InventoryList() {
                <Button variant="ghost" size="icon" onClick={() => handleOpenModal(item)}>
                   <Pencil className="h-4 w-4 text-muted-foreground" />
                </Button>
-               <Button variant="ghost" size="icon" onClick={(e) => handleDelete(e, item.id)}>
+               <Button variant="ghost" size="icon" onClick={(e) => handleDeleteClick(e, item.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                </Button>
             </div>
@@ -117,7 +151,7 @@ export default function InventoryList() {
          </div>
 
          <Card className="border-0 bg-transparent ring-0 shadow-none">
-            <CardHeader className="p-0 pb-4">
+            {/* <CardHeader className="p-0 pb-4">
                <div className="flex items-center gap-4">
                   <div className="relative flex-1 max-w-sm">
                      <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -132,14 +166,18 @@ export default function InventoryList() {
                      <Filter className="h-4 w-4" />
                   </Button>
                </div>
-            </CardHeader>
+            </CardHeader> */}
             <CardContent className="p-0">
-               <DataTable
-                  data={filteredItems}
-                  columns={columns}
-                  keyExtractor={(item) => item.id}
-                  emptyMessage="No inventory items found."
-               />
+               {isLoading ? (
+                  <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
+               ) : (
+                  <DataTable
+                     data={filteredItems}
+                     columns={columns}
+                     keyExtractor={(item) => item.id}
+                     emptyMessage="No inventory items found."
+                  />
+               )}
             </CardContent>
          </Card>
 
@@ -205,12 +243,22 @@ export default function InventoryList() {
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                      Cancel
                   </Button>
-                  <Button type="submit">
-                     {isEditing ? "Save Changes" : "Add Item"}
+                  <Button type="submit" disabled={isCreating || isUpdating}>
+                     {isCreating || isUpdating ? "Saving..." : (isEditing ? "Save Changes" : "Add Item")}
                   </Button>
                </div>
             </form>
          </Modal>
+
+         <ConfirmModal
+            isOpen={!!deleteId}
+            onClose={() => setDeleteId(null)}
+            onConfirm={handleConfirmDelete}
+            title="Delete Item"
+            description="Are you sure you want to delete this item? This action cannot be undone."
+            confirmText="Delete"
+            variant="destructive"
+         />
       </div>
    );
 }

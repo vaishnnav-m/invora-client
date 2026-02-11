@@ -1,12 +1,4 @@
-import type { Customer, InventoryItem, Sale, User } from '../types';
-
-export const currentUser: User = {
-   id: 'u1',
-   name: 'Admin User',
-   email: 'admin@inventory.com',
-   role: 'admin',
-   avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-1.2.1&auto=format&fit=facearea&facepad=2&w=256&h=256&q=80',
-};
+import type { Customer, InventoryItem, Sale } from '../types';
 
 export const inventoryData: InventoryItem[] = [
    { id: '1', name: 'Laptop Pro', description: 'High performance laptop', quantity: 15, price: 1200, category: 'Electronics' },
