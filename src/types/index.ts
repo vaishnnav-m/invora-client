@@ -26,9 +26,17 @@ export interface Sale {
    paymentMethod: 'Cash' | 'Card' | 'Online';
 }
 
+
 export interface DashboardStats {
    totalItems: number;
    totalCustomers: number;
    totalSales: number;
    revenue: number;
+}
+
+export interface IPagination {
+   total: number;
+   page: number;
+   limit: number;
+   totalPages: number;
 }

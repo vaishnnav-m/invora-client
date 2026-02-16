@@ -1,39 +1,56 @@
-import { useState } from 'react';
-import { Plus, Pencil, Trash2, Search, Filter } from 'lucide-react';
+
+import React, { useState } from 'react';
+import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DataTable, type Column } from '../../components/ui/DataTable';
-import { Card, CardContent, CardHeader } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { Label } from '../../components/ui/Label';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
+
 import {
    useCreateInventoryItem,
    useInventoryItems,
    useUpdateInventoryItem,
    useDeleteInventoryItem
 } from '../../hooks/useInventory';
+import {
+   Pagination,
+   PaginationContent,
+   PaginationEllipsis,
+   PaginationItem,
+   PaginationLink,
+   PaginationNext,
+   PaginationPrevious,
+} from "../../components/ui/Pagination";
 import type { CreateInventoryItemData } from '../../api/items';
 import type { InventoryItem } from '../../types';
 
+
 export default function InventoryList() {
-   const [searchTerm, setSearchTerm] = useState('');
+   // const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [currentItem, setCurrentItem] = useState<Partial<InventoryItem>>({});
    const [isEditing, setIsEditing] = useState(false);
    const [deleteId, setDeleteId] = useState<string | null>(null);
+   const [page, setPage] = useState(1);
+   const [limit] = useState(10);
 
-   const { data: items = [], isLoading } = useInventoryItems();
+   const { data, isLoading } = useInventoryItems(page, limit); // Pass page and limit
    const { mutate: createItem, isPending: isCreating } = useCreateInventoryItem();
    const { mutate: updateItem, isPending: isUpdating } = useUpdateInventoryItem();
    const { mutate: deleteItem } = useDeleteInventoryItem();
 
+   const items = data?.items || []; // Access items from data object
+   const pagination = data?.pagination;
+
    const safeItems = Array.isArray(items) ? items : [];
 
-   const filteredItems = safeItems.filter(item =>
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      item.category.toLowerCase().includes(searchTerm.toLowerCase())
-   );
+   // const filteredItems = safeItems.filter(item =>
+   //    item.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+   //    item.category.toLowerCase().includes(searchTerm.toLowerCase())
+   // );
 
    const handleOpenModal = (item?: InventoryItem) => {
       if (item) {
@@ -171,12 +188,91 @@ export default function InventoryList() {
                {isLoading ? (
                   <div className="p-8 text-center text-muted-foreground">Loading inventory...</div>
                ) : (
-                  <DataTable
-                     data={filteredItems}
-                     columns={columns}
-                     keyExtractor={(item) => item.id}
-                     emptyMessage="No inventory items found."
-                  />
+                  <>
+                     <DataTable
+                        data={safeItems}
+                        columns={columns}
+                        keyExtractor={(item) => item.id}
+                        emptyMessage="No inventory items found."
+                     />
+
+                     {pagination && pagination.totalPages > 1 && (
+                        <div className="mt-4">
+                           <Pagination>
+                              <PaginationContent>
+                                 <PaginationItem>
+                                    <PaginationPrevious
+                                       href="#"
+                                       onClick={(e) => {
+                                          e.preventDefault();
+                                          setPage((p) => Math.max(1, p - 1));
+                                       }}
+                                       className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                                    />
+                                 </PaginationItem>
+
+                                 {(() => {
+                                    const totalPages = pagination.totalPages;
+                                    const currentPage = page;
+                                    const pageNumbers = [];
+
+                                    if (totalPages <= 5) {
+                                       for (let i = 1; i <= totalPages; i++) {
+                                          pageNumbers.push(i);
+                                       }
+                                    } else {
+                                       pageNumbers.push(1);
+                                       if (currentPage > 3) pageNumbers.push(-1);
+
+                                       const start = Math.max(2, currentPage - 1);
+                                       const end = Math.min(totalPages - 1, currentPage + 1);
+
+                                       for (let i = start; i <= end; i++) {
+                                          pageNumbers.push(i);
+                                       }
+
+                                       if (currentPage < totalPages - 2) pageNumbers.push(-1);
+                                       pageNumbers.push(totalPages);
+                                    }
+
+                                    return pageNumbers.map((p, i) => (
+                                       p === -1 ? (
+                                          <PaginationItem key={`ellipsis-${i}`}>
+                                             <PaginationEllipsis />
+                                          </PaginationItem>
+                                       ) : (
+                                          <PaginationItem key={p}>
+                                             <PaginationLink
+                                                href="#"
+                                                isActive={page === p}
+                                                onClick={(e) => {
+                                                   e.preventDefault();
+                                                   setPage(p);
+                                                }}
+                                                className="cursor-pointer"
+                                             >
+                                                {p}
+                                             </PaginationLink>
+                                          </PaginationItem>
+                                       )
+                                    ));
+                                 })()}
+
+                                 <PaginationItem>
+                                    <PaginationNext
+                                       href="#"
+                                       onClick={(e) => {
+                                          e.preventDefault();
+                                          setPage((p) => Math.min(pagination.totalPages, p + 1));
+                                       }}
+                                       className={page >= pagination.totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                                    />
+                                 </PaginationItem>
+                              </PaginationContent>
+                           </Pagination>
+                        </div>
+                     )}
+                  </>
                )}
             </CardContent>
          </Card>
