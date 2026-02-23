@@ -25,10 +25,18 @@ import {
 import type { CreateInventoryItemData } from '../../api/items';
 import type { InventoryItem } from '../../types';
 
+interface InventoryErrors {
+   name?: string;
+   category?: string;
+   price?: string;
+   quantity?: string;
+}
+
 export default function InventoryList() {
    // const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [currentItem, setCurrentItem] = useState<Partial<InventoryItem>>({});
+   const [errors, setErrors] = useState<InventoryErrors>({});
    const [isEditing, setIsEditing] = useState(false);
    const [deleteId, setDeleteId] = useState<string | null>(null);
    const [page, setPage] = useState(1);
@@ -64,6 +72,7 @@ export default function InventoryList() {
          setIsEditing(false);
       }
       setIsModalOpen(true);
+      setErrors({});
    };
 
    const handleDeleteClick = (e: React.MouseEvent, id: string) => {
@@ -84,8 +93,38 @@ export default function InventoryList() {
       }
    };
 
+   const validate = (): boolean => {
+      const newErrors: InventoryErrors = {};
+
+      if (!currentItem.name?.trim()) {
+         newErrors.name = 'Item name is required';
+      }
+
+      if (!currentItem.category?.trim()) {
+         newErrors.category = 'Category is required';
+      }
+
+      if (currentItem.price === undefined || currentItem.price === null || isNaN(currentItem.price)) {
+         newErrors.price = 'Price is required';
+      } else if (currentItem.price <= 0) {
+         newErrors.price = 'Price cannot be zero or less';
+      }
+
+      if (currentItem.quantity === undefined || currentItem.quantity === null || isNaN(currentItem.quantity)) {
+         newErrors.quantity = 'Quantity is required';
+      } else if (currentItem.quantity <= 0) {
+         newErrors.quantity = 'Quantity cannot be zero or less';
+      }
+
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+   };
+
    const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
+
+      if (!validate()) return;
+
       if (isEditing && currentItem.id) {
          updateItem({ id: currentItem.id, data: currentItem }, {
             onSuccess: () => {
@@ -286,31 +325,44 @@ export default function InventoryList() {
                   <Input
                      id="name"
                      value={currentItem.name || ''}
-                     onChange={(e) => setCurrentItem({ ...currentItem, name: e.target.value })}
-                     required
+                     onChange={(e) => {
+                        setCurrentItem({ ...currentItem, name: e.target.value });
+                        if (errors.name) setErrors({ ...errors, name: undefined });
+                     }}
+                     className={errors.name ? 'border-destructive' : ''}
                   />
+                  {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
                </div>
                <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
                   <Input
                      id="category"
                      value={currentItem.category || ''}
-                     onChange={(e) => setCurrentItem({ ...currentItem, category: e.target.value })}
-                     required
+                     onChange={(e) => {
+                        setCurrentItem({ ...currentItem, category: e.target.value });
+                        if (errors.category) setErrors({ ...errors, category: undefined });
+                     }}
+                     className={errors.category ? 'border-destructive' : ''}
                   />
+                  {errors.category && <p className="text-xs text-destructive">{errors.category}</p>}
                </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                     <Label htmlFor="price">Price ($)</Label>
+                     <Label htmlFor="price">Price (₹)</Label>
                      <Input
                         id="price"
                         type="number"
                         min="0"
                         step="0.01"
-                        value={currentItem.price || ''}
-                        onChange={(e) => setCurrentItem({ ...currentItem, price: parseFloat(e.target.value) })}
-                        required
+                        value={currentItem.price === 0 ? '0' : (currentItem.price || '')}
+                        onChange={(e) => {
+                           const val = e.target.value === '' ? undefined : parseFloat(e.target.value);
+                           setCurrentItem({ ...currentItem, price: val });
+                           if (errors.price) setErrors({ ...errors, price: undefined });
+                        }}
+                        className={errors.price ? 'border-destructive' : ''}
                      />
+                     {errors.price && <p className="text-xs text-destructive">{errors.price}</p>}
                   </div>
                   <div className="space-y-2">
                      <Label htmlFor="quantity">Quantity</Label>
@@ -318,10 +370,15 @@ export default function InventoryList() {
                         id="quantity"
                         type="number"
                         min="0"
-                        value={currentItem.quantity || ''}
-                        onChange={(e) => setCurrentItem({ ...currentItem, quantity: parseInt(e.target.value) })}
-                        required
+                        value={currentItem.quantity === 0 ? '0' : (currentItem.quantity || '')}
+                        onChange={(e) => {
+                           const val = e.target.value === '' ? undefined : parseInt(e.target.value);
+                           setCurrentItem({ ...currentItem, quantity: val });
+                           if (errors.quantity) setErrors({ ...errors, quantity: undefined });
+                        }}
+                        className={errors.quantity ? 'border-destructive' : ''}
                      />
+                     {errors.quantity && <p className="text-xs text-destructive">{errors.quantity}</p>}
                   </div>
                </div>
                <div className="space-y-2">

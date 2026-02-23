@@ -25,10 +25,18 @@ import {
 import type { CreateCustomerData } from '../../api/coustomers';
 import type { Customer } from '../../types';
 
+interface CustomerErrors {
+   name?: string;
+   email?: string;
+   mobile?: string;
+   address?: string;
+}
+
 export default function CustomerList() {
    // const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [currentCustomer, setCurrentCustomer] = useState<Partial<Customer>>({});
+   const [errors, setErrors] = useState<CustomerErrors>({});
    const [isEditing, setIsEditing] = useState(false);
    const [deleteId, setDeleteId] = useState<string | null>(null);
    const [page, setPage] = useState(1);
@@ -58,6 +66,7 @@ export default function CustomerList() {
          setIsEditing(false);
       }
       setIsModalOpen(true);
+      setErrors({});
    };
 
    const handleDeleteClick = (e: React.MouseEvent, id: string) => {
@@ -78,8 +87,38 @@ export default function CustomerList() {
       }
    };
 
+   const validate = (): boolean => {
+      const newErrors: CustomerErrors = {};
+
+      if (!currentCustomer.name?.trim()) {
+         newErrors.name = 'Full name is required';
+      }
+
+      if (!currentCustomer.email?.trim()) {
+         newErrors.email = 'Email is required';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(currentCustomer.email)) {
+         newErrors.email = 'Invalid email format';
+      }
+
+      if (!currentCustomer.mobile?.trim()) {
+         newErrors.mobile = 'Mobile number is required';
+      } else if (!/^\d{10}$/.test(currentCustomer.mobile.replace(/\s/g, ''))) {
+         newErrors.mobile = 'Invalid mobile number (10 digits required)';
+      }
+
+      if (!currentCustomer.address?.trim()) {
+         newErrors.address = 'Address is required';
+      }
+
+      setErrors(newErrors);
+      return Object.keys(newErrors).length === 0;
+   };
+
    const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
+
+      if (!validate()) return;
+
       if (isEditing && currentCustomer.id) {
          updateItem({ id: currentCustomer.id, data: currentCustomer }, {
             onSuccess: () => {
@@ -265,9 +304,13 @@ export default function CustomerList() {
                   <Input
                      id="name"
                      value={currentCustomer.name || ''}
-                     onChange={(e) => setCurrentCustomer({ ...currentCustomer, name: e.target.value })}
-                     required
+                     onChange={(e) => {
+                        setCurrentCustomer({ ...currentCustomer, name: e.target.value });
+                        if (errors.name) setErrors({ ...errors, name: undefined });
+                     }}
+                     className={errors.name ? 'border-destructive' : ''}
                   />
+                  {errors.name && <p className="text-xs text-destructive">{errors.name}</p>}
                </div>
                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
@@ -276,18 +319,26 @@ export default function CustomerList() {
                         id="email"
                         type="email"
                         value={currentCustomer.email || ''}
-                        onChange={(e) => setCurrentCustomer({ ...currentCustomer, email: e.target.value })}
-                        required
+                        onChange={(e) => {
+                           setCurrentCustomer({ ...currentCustomer, email: e.target.value });
+                           if (errors.email) setErrors({ ...errors, email: undefined });
+                        }}
+                        className={errors.email ? 'border-destructive' : ''}
                      />
+                     {errors.email && <p className="text-xs text-destructive">{errors.email}</p>}
                   </div>
                   <div className="space-y-2">
                      <Label htmlFor="mobile">Mobile</Label>
                      <Input
                         id="mobile"
                         value={currentCustomer.mobile || ''}
-                        onChange={(e) => setCurrentCustomer({ ...currentCustomer, mobile: e.target.value })}
-                        required
+                        onChange={(e) => {
+                           setCurrentCustomer({ ...currentCustomer, mobile: e.target.value });
+                           if (errors.mobile) setErrors({ ...errors, mobile: undefined });
+                        }}
+                        className={errors.mobile ? 'border-destructive' : ''}
                      />
+                     {errors.mobile && <p className="text-xs text-destructive">{errors.mobile}</p>}
                   </div>
                </div>
                <div className="space-y-2">
@@ -295,9 +346,13 @@ export default function CustomerList() {
                   <Input
                      id="address"
                      value={currentCustomer.address || ''}
-                     onChange={(e) => setCurrentCustomer({ ...currentCustomer, address: e.target.value })}
-                     required
+                     onChange={(e) => {
+                        setCurrentCustomer({ ...currentCustomer, address: e.target.value });
+                        if (errors.address) setErrors({ ...errors, address: undefined });
+                     }}
+                     className={errors.address ? 'border-destructive' : ''}
                   />
+                  {errors.address && <p className="text-xs text-destructive">{errors.address}</p>}
                </div>
                <div className="flex justify-end gap-2 mt-6">
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
