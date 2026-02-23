@@ -11,13 +11,12 @@ import type { CreateInventoryItemData } from '../api/items';
 import type { InventoryItem } from '../types';
 import { useAxiosAuth } from '../lib/axios';
 
-
 export const useInventoryItems = (page = 1, limit = 10) => {
    const api = useAxiosAuth();
    return useQuery({
       queryKey: ['inventory', page, limit],
       queryFn: () => getInventoryItems(api, page, limit),
-      placeholderData: (previousData) => previousData, // keep previous data while fetching new page
+      placeholderData: (previousData) => previousData,
    });
 };
 

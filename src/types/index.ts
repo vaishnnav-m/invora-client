@@ -1,3 +1,15 @@
+export interface ApiResponse<T> {
+   success: boolean;
+   message: string;
+   data: T;
+   pagination?: {
+      total: number;
+      page: number;
+      limit: number;
+      totalPages: number;
+   };
+}
+
 export interface InventoryItem {
    id: string;
    name: string;
@@ -25,7 +37,6 @@ export interface Sale {
    total: number;
    paymentMethod: 'Cash' | 'Card' | 'Online';
 }
-
 
 export interface DashboardStats {
    totalItems: number;

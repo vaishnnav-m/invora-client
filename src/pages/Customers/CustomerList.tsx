@@ -1,25 +1,48 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2, Search, Phone, Mail, MapPin } from 'lucide-react';
+import { Plus, Pencil, Trash2, Mail, Phone, MapPin } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DataTable, type Column } from '../../components/ui/DataTable';
-import { Card, CardContent, CardHeader } from '../../components/ui/Card';
+import { Card, CardContent } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { Label } from '../../components/ui/Label';
-import { customersData } from '../../data/dummyData';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
+import {
+   useCreateCustomer,
+   useCustomers,
+   useUpdateCustomer,
+   useDeleteCustomer
+} from '../../hooks/useCostomer';
+import {
+   Pagination,
+   PaginationContent,
+   PaginationEllipsis,
+   PaginationItem,
+   PaginationLink,
+   PaginationNext,
+   PaginationPrevious,
+} from "../../components/ui/Pagination";
+import type { CreateCustomerData } from '../../api/coustomers';
 import type { Customer } from '../../types';
 
 export default function CustomerList() {
-   const [customers, setCustomers] = useState<Customer[]>(customersData);
-   const [searchTerm, setSearchTerm] = useState('');
+   // const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
    const [currentCustomer, setCurrentCustomer] = useState<Partial<Customer>>({});
    const [isEditing, setIsEditing] = useState(false);
+   const [deleteId, setDeleteId] = useState<string | null>(null);
+   const [page, setPage] = useState(1);
+   const [limit] = useState(10);
 
-   const filteredCustomers = customers.filter(customer =>
-      customer.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      customer.email.toLowerCase().includes(searchTerm.toLowerCase())
-   );
+   const { data, isLoading } = useCustomers(page, limit);
+   const { mutate: createItem, isPending: isCreating } = useCreateCustomer();
+   const { mutate: updateItem, isPending: isUpdating } = useUpdateCustomer();
+   const { mutate: deleteItem } = useDeleteCustomer();
+
+   const customers = data?.customers || [];
+   const pagination = data?.pagination;
+
+   const safeCustomers = Array.isArray(customers) ? customers : [];
 
    const handleOpenModal = (customer?: Customer) => {
       if (customer) {
@@ -30,32 +53,52 @@ export default function CustomerList() {
             name: '',
             email: '',
             mobile: '',
-            address:     ''
+            address: ''
          });
          setIsEditing(false);
       }
       setIsModalOpen(true);
    };
 
-   const handleDelete = (e: React.MouseEvent, id: string) => {
+   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
       e.stopPropagation();
-      if (window.confirm('Are you sure you want to delete this customer?')) {
-         setCustomers(customers.filter(c => c.id !== id));
+      setDeleteId(id);
+   };
+
+   const handleConfirmDelete = () => {
+      if (deleteId) {
+         deleteItem(deleteId, {
+            onSuccess: () => {
+               setDeleteId(null);
+            },
+            onError: (error) => {
+               console.error("Failed to delete customer:", error);
+            }
+         });
       }
    };
 
    const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
       if (isEditing && currentCustomer.id) {
-         setCustomers(customers.map(c => c.id === currentCustomer.id ? currentCustomer as Customer : c));
+         updateItem({ id: currentCustomer.id, data: currentCustomer }, {
+            onSuccess: () => {
+               setIsModalOpen(false);
+            },
+            onError: (error) => {
+               console.error("Failed to update customer:", error);
+            }
+         });
       } else {
-         const newCustomer = {
-            ...currentCustomer,
-            id: Math.random().toString(36).substr(2, 9),
-         } as Customer;
-         setCustomers([...customers, newCustomer]);
+         createItem(currentCustomer as CreateCustomerData, {
+            onSuccess: () => {
+               setIsModalOpen(false);
+            },
+            onError: (error) => {
+               console.error("Failed to create customer:", error);
+            }
+         });
       }
-      setIsModalOpen(false);
    };
 
    const columns: Column<Customer>[] = [
@@ -99,7 +142,7 @@ export default function CustomerList() {
                <Button variant="ghost" size="icon" onClick={() => handleOpenModal(item)}>
                   <Pencil className="h-4 w-4 text-muted-foreground" />
                </Button>
-               <Button variant="ghost" size="icon" onClick={(e) => handleDelete(e, item.id)}>
+               <Button variant="ghost" size="icon" onClick={(e) => handleDeleteClick(e, item.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                </Button>
             </div>
@@ -117,24 +160,96 @@ export default function CustomerList() {
          </div>
 
          <Card className="border-0 bg-transparent ring-0 shadow-none">
-            <CardHeader className="p-0 pb-4">
-               <div className="relative max-w-sm">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                     placeholder="Search customers..."
-                     className="pl-9 bg-background"
-                     value={searchTerm}
-                     onChange={(e) => setSearchTerm(e.target.value)}
-                  />
-               </div>
-            </CardHeader>
             <CardContent className="p-0">
-               <DataTable
-                  data={filteredCustomers}
-                  columns={columns}
-                  keyExtractor={(item) => item.id}
-                  emptyMessage="No customers found."
-               />
+               {isLoading ? (
+                  <div className="p-8 text-center text-muted-foreground">Loading customers...</div>
+               ) : (
+                  <>
+                     <DataTable
+                        data={safeCustomers}
+                        columns={columns}
+                        keyExtractor={(item) => item.id}
+                        emptyMessage="No customers found."
+                     />
+
+                     {pagination && pagination.totalPages > 1 && (
+                        <div className="mt-4">
+                           <Pagination>
+                              <PaginationContent>
+                                 <PaginationItem>
+                                    <PaginationPrevious
+                                       href="#"
+                                       onClick={(e) => {
+                                          e.preventDefault();
+                                          setPage((p) => Math.max(1, p - 1));
+                                       }}
+                                       className={page === 1 ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                                    />
+                                 </PaginationItem>
+
+                                 {(() => {
+                                    const totalPages = pagination.totalPages;
+                                    const currentPage = page;
+                                    const pageNumbers = [];
+
+                                    if (totalPages <= 5) {
+                                       for (let i = 1; i <= totalPages; i++) {
+                                          pageNumbers.push(i);
+                                       }
+                                    } else {
+                                       pageNumbers.push(1);
+                                       if (currentPage > 3) pageNumbers.push(-1);
+
+                                       const start = Math.max(2, currentPage - 1);
+                                       const end = Math.min(totalPages - 1, currentPage + 1);
+
+                                       for (let i = start; i <= end; i++) {
+                                          pageNumbers.push(i);
+                                       }
+
+                                       if (currentPage < totalPages - 2) pageNumbers.push(-1);
+                                       pageNumbers.push(totalPages);
+                                    }
+
+                                    return pageNumbers.map((p, i) => (
+                                       p === -1 ? (
+                                          <PaginationItem key={`ellipsis-${i}`}>
+                                             <PaginationEllipsis />
+                                          </PaginationItem>
+                                       ) : (
+                                          <PaginationItem key={p}>
+                                             <PaginationLink
+                                                href="#"
+                                                isActive={page === p}
+                                                onClick={(e) => {
+                                                   e.preventDefault();
+                                                   setPage(p);
+                                                }}
+                                                className="cursor-pointer"
+                                             >
+                                                {p}
+                                             </PaginationLink>
+                                          </PaginationItem>
+                                       )
+                                    ));
+                                 })()}
+
+                                 <PaginationItem>
+                                    <PaginationNext
+                                       href="#"
+                                       onClick={(e) => {
+                                          e.preventDefault();
+                                          setPage((p) => Math.min(pagination.totalPages, p + 1));
+                                       }}
+                                       className={page >= pagination.totalPages ? "pointer-events-none opacity-50" : "cursor-pointer"}
+                                    />
+                                 </PaginationItem>
+                              </PaginationContent>
+                           </Pagination>
+                        </div>
+                     )}
+                  </>
+               )}
             </CardContent>
          </Card>
 
@@ -188,12 +303,22 @@ export default function CustomerList() {
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                      Cancel
                   </Button>
-                  <Button type="submit">
-                     {isEditing ? "Save Changes" : "Add Customer"}
+                  <Button type="submit" disabled={isCreating || isUpdating}>
+                     {isCreating || isUpdating ? "Saving..." : (isEditing ? "Save Changes" : "Add Customer")}
                   </Button>
                </div>
             </form>
          </Modal>
+
+         <ConfirmModal
+            isOpen={!!deleteId}
+            onClose={() => setDeleteId(null)}
+            onConfirm={handleConfirmDelete}
+            title="Delete Customer"
+            description="Are you sure you want to delete this customer? This action cannot be undone."
+            confirmText="Delete"
+            variant="destructive"
+         />
       </div>
    );
 }

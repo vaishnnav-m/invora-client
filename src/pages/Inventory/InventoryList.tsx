@@ -1,5 +1,4 @@
-
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
@@ -8,7 +7,6 @@ import { Card, CardContent } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { Label } from '../../components/ui/Label';
 import { ConfirmModal } from '../../components/ui/ConfirmModal';
-
 import {
    useCreateInventoryItem,
    useInventoryItems,
@@ -27,7 +25,6 @@ import {
 import type { CreateInventoryItemData } from '../../api/items';
 import type { InventoryItem } from '../../types';
 
-
 export default function InventoryList() {
    // const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
@@ -37,12 +34,12 @@ export default function InventoryList() {
    const [page, setPage] = useState(1);
    const [limit] = useState(10);
 
-   const { data, isLoading } = useInventoryItems(page, limit); // Pass page and limit
+   const { data, isLoading } = useInventoryItems(page, limit);
    const { mutate: createItem, isPending: isCreating } = useCreateInventoryItem();
    const { mutate: updateItem, isPending: isUpdating } = useUpdateInventoryItem();
    const { mutate: deleteItem } = useDeleteInventoryItem();
 
-   const items = data?.items || []; // Access items from data object
+   const items = data?.items || [];
    const pagination = data?.pagination;
 
    const safeItems = Array.isArray(items) ? items : [];
