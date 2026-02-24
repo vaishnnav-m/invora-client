@@ -1,4 +1,4 @@
-import { LayoutDashboard, Package, Users, ShoppingCart, BarChart3, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Package, Users, ShoppingCart, Menu, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useState } from 'react';
@@ -18,7 +18,6 @@ export function Sidebar({ className }: SidebarProps) {
       { icon: Package, label: 'Inventory', to: '/inventory' },
       { icon: Users, label: 'Customers', to: '/customers' },
       { icon: ShoppingCart, label: 'Sales', to: '/sales' },
-      { icon: BarChart3, label: 'Reports', to: '/reports' },
    ];
 
    return (

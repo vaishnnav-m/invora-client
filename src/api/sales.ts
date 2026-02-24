@@ -16,9 +16,9 @@ export const createSale = async (api: AxiosInstance, data: CreateSalesDto) => {
    return response.data;
 };
 
-export const getSales = async (api: AxiosInstance, page = 1, limit = 10) => {
+export const getSales = async (api: AxiosInstance, page = 1, limit = 10, customerId?: string) => {
    const response = await api.get<ApiResponse<Sale[]>>('/sales', {
-      params: { page, limit },
+      params: { page, limit, customerId },
    });
    return {
       sales: response.data.data,

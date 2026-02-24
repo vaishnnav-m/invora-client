@@ -3,6 +3,8 @@ import AppRoutes from './routes/AppRoutes';
 import { ThemeProvider } from './components/ThemeProvider';
 import { ClerkProvider } from '@clerk/clerk-react'
 
+import { Toaster } from 'sonner';
+
 function App() {
   const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
@@ -15,6 +17,7 @@ function App() {
       <BrowserRouter>
         <ThemeProvider defaultTheme="system" storageKey="inventory-theme">
           <AppRoutes />
+          <Toaster position="top-right" richColors />
         </ThemeProvider>
       </BrowserRouter>
     </ClerkProvider>

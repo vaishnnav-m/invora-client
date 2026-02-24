@@ -22,6 +22,7 @@ import {
 import { SearchableSelect } from '../../components/ui/SearchableSelect';
 import type { Sale, Customer, InventoryItem } from '../../types';
 import { type CreateSalesDto } from '../../api/sales';
+import { toast } from 'sonner';
 
 interface SalesErrors {
    date?: string;
@@ -117,6 +118,7 @@ export default function SalesList() {
 
          recordSale(saleData, {
             onSuccess: () => {
+               toast.success('Sale recorded successfully!');
                setIsModalOpen(false);
                setNewSale({
                   date: new Date().toISOString().split('T')[0],
@@ -126,6 +128,7 @@ export default function SalesList() {
             },
             onError: (error) => {
                console.error("Failed to record sale:", error);
+               toast.error('Failed to record sale. Please try again.');
             }
          });
       }
@@ -166,7 +169,7 @@ export default function SalesList() {
       {
          header: "Total",
          className: "text-right",
-         cell: (item) => <span className="font-medium text-green-600 dark:text-green-400">${item.total.toFixed(2)}</span>
+         cell: (item) => <span className="font-medium text-green-600 dark:text-green-400">₹{item.total.toFixed(2)}</span>
       },
       {
          header: "Payment",
@@ -328,7 +331,7 @@ export default function SalesList() {
                         if (errors.itemId) setErrors({ ...errors, itemId: undefined });
                      }}
                      options={inventoryItems}
-                     getLabel={(item) => `${item.name} ($${item.price})`}
+                     getLabel={(item) => `${item.name} (₹${item.price})`}
                      getValue={(item) => item.id}
                      onSearchChange={setItemQuery}
                      searchValue={itemQuery}
@@ -398,7 +401,7 @@ export default function SalesList() {
                   <div className="flex justify-between items-center p-3 bg-muted/50 rounded-md border border-input">
                      <span className="text-sm font-medium text-muted-foreground">Total Amount:</span>
                      <span className="text-lg font-bold text-green-600">
-                        ${calculateTotal(newSale.itemId || '', newSale.quantity || 1).toFixed(2)}
+                        ₹{calculateTotal(newSale.itemId || '', newSale.quantity || 1).toFixed(2)}
                      </span>
                   </div>
                </div>

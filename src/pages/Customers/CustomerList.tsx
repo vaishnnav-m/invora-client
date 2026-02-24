@@ -24,6 +24,7 @@ import {
 } from "../../components/ui/Pagination";
 import type { CreateCustomerData } from '../../api/coustomers';
 import type { Customer } from '../../types';
+import { toast } from 'sonner';
 
 interface CustomerErrors {
    name?: string;
@@ -78,10 +79,12 @@ export default function CustomerList() {
       if (deleteId) {
          deleteItem(deleteId, {
             onSuccess: () => {
+               toast.success('Customer deleted successfully!');
                setDeleteId(null);
             },
             onError: (error) => {
                console.error("Failed to delete customer:", error);
+               toast.error('Failed to delete customer. Please try again.');
             }
          });
       }
@@ -122,19 +125,23 @@ export default function CustomerList() {
       if (isEditing && currentCustomer.id) {
          updateItem({ id: currentCustomer.id, data: currentCustomer }, {
             onSuccess: () => {
+               toast.success('Customer updated successfully!');
                setIsModalOpen(false);
             },
             onError: (error) => {
                console.error("Failed to update customer:", error);
+               toast.error('Failed to update customer. Please try again.');
             }
          });
       } else {
          createItem(currentCustomer as CreateCustomerData, {
             onSuccess: () => {
+               toast.success('Customer created successfully!');
                setIsModalOpen(false);
             },
             onError: (error) => {
                console.error("Failed to create customer:", error);
+               toast.error('Failed to create customer. Please try again.');
             }
          });
       }

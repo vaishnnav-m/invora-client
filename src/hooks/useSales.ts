@@ -10,11 +10,11 @@ import {
 } from '../api/sales';
 
 
-export const useSales = (page = 1, limit = 10) => {
+export const useSales = (page = 1, limit = 10, customerId?: string) => {
    const api = useAxiosAuth();
    return useQuery({
-      queryKey: ['sales', page, limit],
-      queryFn: () => getSales(api, page, limit),
+      queryKey: ['sales', page, limit, customerId],
+      queryFn: () => getSales(api, page, limit, customerId),
       placeholderData: (previousData) => previousData,
    });
 };

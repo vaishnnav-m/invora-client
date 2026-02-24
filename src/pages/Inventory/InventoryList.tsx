@@ -24,6 +24,7 @@ import {
 } from "../../components/ui/Pagination";
 import type { CreateInventoryItemData } from '../../api/items';
 import type { InventoryItem } from '../../types';
+import { toast } from 'sonner';
 
 interface InventoryErrors {
    name?: string;
@@ -84,10 +85,12 @@ export default function InventoryList() {
       if (deleteId) {
          deleteItem(deleteId, {
             onSuccess: () => {
+               toast.success('Item deleted successfully!');
                setDeleteId(null);
             },
             onError: (error) => {
                console.error("Failed to delete item:", error);
+               toast.error('Failed to delete item. Please try again.');
             }
          });
       }
@@ -128,19 +131,23 @@ export default function InventoryList() {
       if (isEditing && currentItem.id) {
          updateItem({ id: currentItem.id, data: currentItem }, {
             onSuccess: () => {
+               toast.success('Item updated successfully!');
                setIsModalOpen(false);
             },
             onError: (error) => {
                console.error("Failed to update item:", error);
+               toast.error('Failed to update item. Please try again.');
             }
          });
       } else {
          createItem(currentItem as CreateInventoryItemData, {
             onSuccess: () => {
+               toast.success('Item created successfully!');
                setIsModalOpen(false);
             },
             onError: (error) => {
                console.error("Failed to create item:", error);
+               toast.error('Failed to create item. Please try again.');
             }
          });
       }
