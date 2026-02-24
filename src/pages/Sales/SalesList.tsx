@@ -126,9 +126,10 @@ export default function SalesList() {
                   paymentMethod: 'Cash'
                });
             },
-            onError: (error) => {
+            onError: (error: any) => {
                console.error("Failed to record sale:", error);
-               toast.error('Failed to record sale. Please try again.');
+               const errorMessage = error?.response?.data?.message || 'Failed to record sale. Please try again.';
+               toast.error(errorMessage);
             }
          });
       }
@@ -350,10 +351,7 @@ export default function SalesList() {
                         setNewSale({ ...newSale, customerName: c.name, customerId: c.id });
                         if (errors.customerName) setErrors({ ...errors, customerName: undefined });
                      }}
-                     options={[
-                        { id: 'walk-in', name: 'Walk-in Customer' },
-                        ...customers
-                     ]}
+                     options={customers}
                      getLabel={(c) => c.name}
                      getValue={(c) => c.name}
                      onSearchChange={setCustomerQuery}
