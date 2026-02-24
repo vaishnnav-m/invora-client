@@ -10,11 +10,11 @@ import {
 } from "../api/coustomers";
 import type { Customer } from "../types";
 
-export const useCustomers = (page = 1, limit = 10) => {
+export const useCustomers = (page = 1, limit = 10, search = '') => {
    const api = useAxiosAuth();
    return useQuery({
-      queryKey: ['customers', page, limit],
-      queryFn: () => getCustomers(api, page, limit),
+      queryKey: ['customers', page, limit, search],
+      queryFn: () => getCustomers(api, page, limit, search),
       placeholderData: (previousData) => previousData,
    });
 };

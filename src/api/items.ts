@@ -8,9 +8,9 @@ export const createInventoryItem = async (api: AxiosInstance, data: CreateInvent
    return response.data;
 };
 
-export const getInventoryItems = async (api: AxiosInstance, page = 1, limit = 10) => {
+export const getInventoryItems = async (api: AxiosInstance, page = 1, limit = 10, search = '') => {
    const response = await api.get<ApiResponse<InventoryItem[]>>('/items', {
-      params: { page, limit },
+      params: { page, limit, search },
    });
    return {
       items: response.data.data,

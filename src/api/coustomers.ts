@@ -8,9 +8,9 @@ export const createCustomer = async (api: AxiosInstance, data: CreateCustomerDat
    return response.data;
 };
 
-export const getCustomers = async (api: AxiosInstance, page = 1, limit = 10) => {
+export const getCustomers = async (api: AxiosInstance, page = 1, limit = 10, search = '') => {
    const response = await api.get<ApiResponse<Customer[]>>('/customers', {
-      params: { page, limit },
+      params: { page, limit, search },
    });
    return {
       customers: response.data.data,
