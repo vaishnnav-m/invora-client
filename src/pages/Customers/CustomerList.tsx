@@ -82,9 +82,10 @@ export default function CustomerList() {
                toast.success('Customer deleted successfully!');
                setDeleteId(null);
             },
-            onError: (error) => {
+            onError: (error: any) => {
                console.error("Failed to delete customer:", error);
-               toast.error('Failed to delete customer. Please try again.');
+               const errorMessage = error?.response?.data?.message || 'Failed to delete customer. Please try again.';
+               toast.error(errorMessage);
             }
          });
       }
@@ -128,10 +129,11 @@ export default function CustomerList() {
                toast.success('Customer updated successfully!');
                setIsModalOpen(false);
             },
-            onError: (error) => {
-               console.error("Failed to update customer:", error);
-               toast.error('Failed to update customer. Please try again.');
-            }
+            onError: (error: any) => {
+                  console.error("Failed to update customer:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to update customer. Please try again.';
+                  toast.error(errorMessage);
+               }
          });
       } else {
          createItem(currentCustomer as CreateCustomerData, {
@@ -139,10 +141,11 @@ export default function CustomerList() {
                toast.success('Customer created successfully!');
                setIsModalOpen(false);
             },
-            onError: (error) => {
-               console.error("Failed to create customer:", error);
-               toast.error('Failed to create customer. Please try again.');
-            }
+            onError: (error: any) => {
+                  console.error("Failed to create customer:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to create customer. Please try again.';
+                  toast.error(errorMessage);
+               }
          });
       }
    };

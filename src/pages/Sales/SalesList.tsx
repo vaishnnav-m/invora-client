@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useAuth } from '@clerk/clerk-react';
-import { Plus, Search, Calendar, Package as Box } from 'lucide-react';
+import { Plus, Search, Calendar, Package as Box, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { Card, CardContent, CardHeader } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
+import { ConfirmModal } from '../../components/ui/ConfirmModal';
 import { Label } from '../../components/ui/Label';
 import { useCustomers } from '../../hooks/useCostomer';
 import { useInventoryItems } from '../../hooks/useInventory';
-import { useSales, useCreateSale } from '../../hooks/useSales';
+import { useSales, useCreateSale, useUpdateSale, useDeleteSale } from '../../hooks/useSales';
 import {
    Pagination,
    PaginationContent,
@@ -37,6 +38,9 @@ export default function SalesList() {
    const [limit] = useState(10);
    const [searchTerm, setSearchTerm] = useState('');
    const [isModalOpen, setIsModalOpen] = useState(false);
+   const [isEditing, setIsEditing] = useState(false);
+   const [currentSaleId, setCurrentSaleId] = useState<string | null>(null);
+   const [deleteId, setDeleteId] = useState<string | null>(null);
 
    // Modal internal search/filter state
    const [customerQuery, setCustomerQuery] = useState('');
@@ -47,6 +51,8 @@ export default function SalesList() {
    const { data: inventoryDataRaw, isLoading: isLoadingItems } = useInventoryItems(1, 10, itemQuery);
    const { data: customersDataRaw, isLoading: isLoadingCustomers } = useCustomers(1, 10, customerQuery);
    const { mutate: recordSale, isPending: isRecording } = useCreateSale();
+   const { mutate: updateSale, isPending: isUpdating } = useUpdateSale();
+   const { mutate: deleteSale } = useDeleteSale();
 
    const inventoryItems = inventoryDataRaw?.items || [];
    const customers = customersDataRaw?.customers || [];
@@ -64,11 +70,50 @@ export default function SalesList() {
       sale.itemName.toLowerCase().includes(searchTerm.toLowerCase())
    );
 
-   const handleOpenModal = () => {
+   const handleOpenModal = (sale?: Sale) => {
+      if (sale) {
+         setNewSale({
+            ...sale,
+            date: new Date(sale.date).toISOString().split('T')[0],
+         });
+         setCurrentSaleId(sale.id);
+         setIsEditing(true);
+         setCustomerQuery(sale.customerName);
+         setItemQuery(sale.itemName);
+      } else {
+         setNewSale({
+            date: new Date().toISOString().split('T')[0],
+            quantity: 1,
+            paymentMethod: 'Cash'
+         });
+         setCurrentSaleId(null);
+         setIsEditing(false);
+         setCustomerQuery('');
+         setItemQuery('');
+      }
       setIsModalOpen(true);
       setErrors({});
-      setCustomerQuery('');
-      setItemQuery('');
+   };
+
+   const handleDeleteClick = (e: React.MouseEvent, id: string) => {
+      e.stopPropagation();
+      setDeleteId(id);
+   };
+
+   const handleConfirmDelete = () => {
+      if (deleteId) {
+         deleteSale(deleteId, {
+            onSuccess: () => {
+               toast.success('Sale deleted successfully!');
+               setDeleteId(null);
+            },
+            onError: (error: any) => {
+               console.error("Failed to delete sale:", error);
+               const errorMessage = error?.response?.data?.message || 'Failed to delete sale. Please try again.';
+               toast.error(errorMessage);
+            }
+         });
+      }
    };
 
    const calculateTotal = (itemId: string, qty: number) => {
@@ -116,22 +161,41 @@ export default function SalesList() {
             userId: userId
          };
 
-         recordSale(saleData, {
-            onSuccess: () => {
-               toast.success('Sale recorded successfully!');
-               setIsModalOpen(false);
-               setNewSale({
-                  date: new Date().toISOString().split('T')[0],
-                  quantity: 1,
-                  paymentMethod: 'Cash'
-               });
-            },
-            onError: (error: any) => {
-               console.error("Failed to record sale:", error);
-               const errorMessage = error?.response?.data?.message || 'Failed to record sale. Please try again.';
-               toast.error(errorMessage);
-            }
-         });
+         if (isEditing && currentSaleId) {
+            updateSale({ id: currentSaleId, data: saleData }, {
+               onSuccess: () => {
+                  toast.success('Sale updated successfully!');
+                  setIsModalOpen(false);
+                  setNewSale({
+                     date: new Date().toISOString().split('T')[0],
+                     quantity: 1,
+                     paymentMethod: 'Cash'
+                  });
+               },
+               onError: (error: any) => {
+                  console.error("Failed to update sale:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to update sale. Please try again.';
+                  toast.error(errorMessage);
+               }
+            });
+         } else {
+            recordSale(saleData, {
+               onSuccess: () => {
+                  toast.success('Sale recorded successfully!');
+                  setIsModalOpen(false);
+                  setNewSale({
+                     date: new Date().toISOString().split('T')[0],
+                     quantity: 1,
+                     paymentMethod: 'Cash'
+                  });
+               },
+               onError: (error: any) => {
+                  console.error("Failed to record sale:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to record sale. Please try again.';
+                  toast.error(errorMessage);
+               }
+            });
+         }
       }
    };
 
@@ -180,6 +244,20 @@ export default function SalesList() {
                {item.paymentMethod}
             </span>
          )
+      },
+      {
+         header: "Actions",
+         className: "text-right",
+         cell: (item) => (
+            <div className="flex justify-end gap-2">
+               <Button variant="ghost" size="icon" onClick={() => handleOpenModal(item)}>
+                  <Pencil className="h-4 w-4 text-muted-foreground" />
+               </Button>
+               <Button variant="ghost" size="icon" onClick={(e) => handleDeleteClick(e, item.id)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+               </Button>
+            </div>
+         )
       }
    ];
 
@@ -187,7 +265,7 @@ export default function SalesList() {
       <div className="space-y-6">
          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <h1 className="text-3xl font-bold tracking-tight text-foreground">Sales</h1>
-            <Button onClick={handleOpenModal}>
+            <Button onClick={() => handleOpenModal()}>
                <Plus className="mr-2 h-4 w-4" /> New Sale
             </Button>
          </div>
@@ -300,8 +378,8 @@ export default function SalesList() {
          <Modal
             isOpen={isModalOpen}
             onClose={() => setIsModalOpen(false)}
-            title="Record New Sale"
-            description="Enter sale details below."
+            title={isEditing ? "Edit Sale" : "Record New Sale"}
+            description={isEditing ? "Update sale details below." : "Enter sale details below."}
          >
             <form onSubmit={handleSubmit} className="space-y-4">
                <div className="space-y-2">
@@ -408,12 +486,22 @@ export default function SalesList() {
                   <Button type="button" variant="outline" onClick={() => setIsModalOpen(false)}>
                      Cancel
                   </Button>
-                  <Button type="submit" disabled={isRecording}>
-                     {isRecording ? "Recording..." : "Complete Sale"}
+                  <Button type="submit" disabled={isRecording || isUpdating}>
+                     {isRecording || isUpdating ? (isEditing ? "Updating..." : "Recording...") : (isEditing ? "Update Sale" : "Complete Sale")}
                   </Button>
                </div>
             </form>
          </Modal>
+
+         <ConfirmModal
+            isOpen={!!deleteId}
+            onClose={() => setDeleteId(null)}
+            onConfirm={handleConfirmDelete}
+            title="Delete Sale"
+            description="Are you sure you want to delete this sale? This action cannot be undone."
+            confirmText="Delete"
+            variant="destructive"
+         />
       </div>
    );
 }

@@ -131,13 +131,13 @@ export default function Dashboard() {
          onSuccess: () => {
             toast.success('Email sent successfully!');
          },
-         onError: (error) => {
-            console.error('Failed to send email:', error);
-            toast.error('Failed to send email report. Please try again.');
+         onError: (error: any) => {
+                  console.error("Failed to send email:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to send email. Please try again.';
+                  toast.error(errorMessage);
          }
       });
    };
-
 
    const salesColumns: Column<RecentSale>[] = [
       {
@@ -240,14 +240,6 @@ export default function Dashboard() {
                <p className="text-muted-foreground mt-1">
                   Overview of your business performance and inventory.
                </p>
-            </div>
-            <div className="flex gap-2">
-               <Button onClick={handlePrint} variant="outline" className="shadow-sm">
-                  <Printer className="mr-2 h-4 w-4" /> Print
-               </Button>
-               <Button onClick={handleExportPdf} variant="outline" className="shadow-sm">
-                  <Download className="mr-2 h-4 w-4" /> Download PDF
-               </Button>
             </div>
          </div>
 
@@ -355,7 +347,7 @@ export default function Dashboard() {
                      <CardDescription>Revenue and sales trends for the last 7 days</CardDescription>
                   </div>
                </CardHeader>
-               <CardContent className="h-[350px] pt-4">
+               <CardContent className="h-87.5 pt-4">
                   <ResponsiveContainer width="100%" height="100%">
                      <ComposedChart data={dashboardData.salesOverview}>
                         <defs>
@@ -485,7 +477,7 @@ export default function Dashboard() {
                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
                         </div>
                      ) : ledgerTransactions.length > 0 ? (
-                        <div className="space-y-2 max-h-[300px] overflow-y-auto pr-2">
+                        <div className="space-y-2 max-h-75 overflow-y-auto pr-2">
                            {ledgerTransactions.map((tx) => (
                               <div key={tx.id} className="flex justify-between items-center p-2 rounded bg-white border border-slate-100 text-sm shadow-sm">
                                  <div>

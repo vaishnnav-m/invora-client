@@ -88,10 +88,11 @@ export default function InventoryList() {
                toast.success('Item deleted successfully!');
                setDeleteId(null);
             },
-            onError: (error) => {
-               console.error("Failed to delete item:", error);
-               toast.error('Failed to delete item. Please try again.');
-            }
+            onError: (error: any) => {
+                  console.error("Failed to delete item:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to delete item. Please try again.';
+                  toast.error(errorMessage);
+               }
          });
       }
    };
@@ -134,10 +135,11 @@ export default function InventoryList() {
                toast.success('Item updated successfully!');
                setIsModalOpen(false);
             },
-            onError: (error) => {
-               console.error("Failed to update item:", error);
-               toast.error('Failed to update item. Please try again.');
-            }
+            onError: (error: any) => {
+                  console.error("Failed to update item:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to update item. Please try again.';
+                  toast.error(errorMessage);
+               }
          });
       } else {
          createItem(currentItem as CreateInventoryItemData, {
@@ -145,10 +147,11 @@ export default function InventoryList() {
                toast.success('Item created successfully!');
                setIsModalOpen(false);
             },
-            onError: (error) => {
-               console.error("Failed to create item:", error);
-               toast.error('Failed to create item. Please try again.');
-            }
+            onError: (error: any) => {
+                  console.error("Failed to create item:", error);
+                  const errorMessage = error?.response?.data?.message || 'Failed to create item. Please try again.';
+                  toast.error(errorMessage);
+               }
          });
       }
    };
